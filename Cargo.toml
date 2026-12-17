@@ -1,0 +1,15 @@
+[package]
+name = "morse-learn-tui"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "morse-tui"
+path = "src/main.rs"
+
+[dependencies]
+cpal = "0.18.2"
+crossterm = "0.29.0"
+id3 = "1.17.6"
+ratatui = "0.30.2"
+shine-rs = "0.1.6"
