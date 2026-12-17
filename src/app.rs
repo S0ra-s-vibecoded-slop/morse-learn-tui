@@ -17,6 +17,12 @@ const ERROR_TIME: Duration = Duration::from_millis(800);
 const TOAST_TIME: Duration = Duration::from_secs(3);
 const PROMPT_MAX: usize = 64;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    Normal,
+    Blind,
+}
+
 struct Hold {
     started: Instant,
     last_event: Instant,
@@ -53,6 +59,7 @@ pub struct App {
     text: String,
     commit_at: Option<Instant>,
     hold_keys: bool,
+    view: View,
     timings: Timings,
     audio: Audio,
     hold: Option<Hold>,
@@ -72,6 +79,7 @@ impl App {
             text: String::new(),
             commit_at: None,
             hold_keys,
+            view: View::Normal,
             timings,
             audio: Audio::start(),
             hold: None,
@@ -100,6 +108,10 @@ impl App {
 
     pub fn hold_keys(&self) -> bool {
         self.hold_keys
+    }
+
+    pub fn blind(&self) -> bool {
+        self.view == View::Blind
     }
 
     pub fn hold_dot_max(&self) -> Duration {
@@ -212,6 +224,12 @@ impl App {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('r') => self.toggle_recording(),
+            KeyCode::Char('b' | 'B') => {
+                self.view = match self.view {
+                    View::Normal => View::Blind,
+                    View::Blind => View::Normal,
+                };
+            }
             KeyCode::Char(' ') if self.hold_keys => self.start_hold(),
             KeyCode::Char(' ') => self.key_symbol('.', DOT_TONE),
             KeyCode::Backspace => self.clear(),
@@ -220,6 +238,9 @@ impl App {
     }
 
     fn handle_prompt_key(&mut self, key: KeyEvent) {
+        if key.kind == KeyEventKind::Repeat && key.code == KeyCode::Backspace {
+            self.pop_prompt_char();
+        }
         if key.kind != KeyEventKind::Press {
             return;
         }
@@ -235,9 +256,14 @@ impl App {
     }
 
     fn handle_repeat(&mut self, code: KeyCode) {
-        if code != KeyCode::Char(' ') {
-            return;
+        match code {
+            KeyCode::Char(' ') => self.touch_hold(),
+            KeyCode::Backspace => self.clear(),
+            _ => {}
         }
+    }
+
+    fn touch_hold(&mut self) {
         if let Some(hold) = &mut self.hold {
             hold.last_event = Instant::now();
         }
@@ -251,8 +277,8 @@ impl App {
 
     fn start_hold(&mut self) {
         let now = Instant::now();
-        if let Some(hold) = &mut self.hold {
-            hold.last_event = now;
+        if self.hold.is_some() {
+            self.touch_hold();
             return;
         }
         self.hold = Some(Hold {

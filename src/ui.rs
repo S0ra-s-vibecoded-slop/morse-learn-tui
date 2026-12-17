@@ -72,7 +72,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
     ])
     .split(frame.area());
     draw_header(frame, chunks[1], app.is_recording());
-    draw_boards(frame, chunks[3], app);
+    if !app.blind() {
+        draw_boards(frame, chunks[3], app);
+    }
     draw_status(frame, chunks[5], app.path());
     draw_tone(frame, chunks[6], app);
     draw_text(frame, chunks[8], app.text());
@@ -268,8 +270,10 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &App) {
     } else {
         "r: record"
     };
-    let text =
-        format!("{key_hint}   Backspace: delete   {record_hint}   q: quit");
+    let text = format!(
+        "{key_hint}   Backspace: delete   {record_hint}   \
+         b: blind   q: quit"
+    );
     let line = Line::from(Span::styled(text, Style::new().fg(Color::DarkGray)));
     let paragraph = Paragraph::new(line).alignment(Alignment::Center);
     frame.render_widget(paragraph, area);

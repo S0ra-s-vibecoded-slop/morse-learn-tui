@@ -27,6 +27,7 @@ Saves MP3 recordings to the current directory.
 - Hold `Space` to key a tone (short tap: dot, longer hold: dash)
 - `Backspace`: delete current letter or last decoded character
 - `r`: start/stop recording (prompts for an MP3 filename)
+- `b`: toggle blind mode (hides the letter tree and numbers)
 - `q` or `Esc`: quit
 
 ## License
