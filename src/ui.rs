@@ -7,11 +7,43 @@ use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
 use crate::app::App;
 use crate::morse;
 
-const TITLE: Color = Color::Rgb(225, 230, 240);
-const NODE_IDLE: Color = Color::Rgb(170, 175, 185);
-const DIM_LINE: Color = Color::Rgb(75, 78, 88);
-const LIT_GREEN: Color = Color::Rgb(55, 235, 90);
-const LIT_ORANGE: Color = Color::Rgb(255, 125, 25);
+fn title() -> Color {
+    rgb_or(Color::Rgb(225, 230, 240), Color::White)
+}
+
+fn idle() -> Color {
+    rgb_or(Color::Rgb(170, 175, 185), Color::Gray)
+}
+
+fn dim() -> Color {
+    rgb_or(Color::Rgb(75, 78, 88), Color::DarkGray)
+}
+
+fn green() -> Color {
+    rgb_or(Color::Rgb(55, 235, 90), Color::Green)
+}
+
+fn orange() -> Color {
+    rgb_or(Color::Rgb(255, 125, 25), Color::Yellow)
+}
+
+#[cfg(windows)]
+fn rgb_or(rgb: Color, fallback: Color) -> Color {
+    if ratatui::crossterm::ansi_support::supports_ansi() {
+        rgb
+    } else {
+        fallback
+    }
+}
+
+#[cfg(not(windows))]
+#[expect(
+    clippy::missing_const_for_fn,
+    reason = "mirrors the Windows runtime capability check"
+)]
+fn rgb_or(rgb: Color, _fallback: Color) -> Color {
+    rgb
+}
 const COL_STEP: usize = 5;
 const ROW_STEP: usize = 2;
 const NUMBERS_WIDTH: u16 = 20;
@@ -52,9 +84,9 @@ pub fn draw(frame: &mut Frame, app: &App) {
 
 fn draw_header(frame: &mut Frame, area: Rect, recording: bool) {
     let mut spans = vec![
-        Span::styled("M O R S E", Style::new().fg(TITLE).bold()),
+        Span::styled("M O R S E", Style::new().fg(title()).bold()),
         Span::styled("  ▼  ", Style::new().fg(Color::Yellow).bold()),
-        Span::styled("C O D E", Style::new().fg(TITLE).bold()),
+        Span::styled("C O D E", Style::new().fg(title()).bold()),
     ];
     if recording {
         spans
@@ -88,8 +120,8 @@ fn draw_tree(frame: &mut Frame, area: Rect, path: &str) {
 fn draw_numbers(frame: &mut Frame, area: Rect, path: &str) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(DIM_LINE))
-        .title(Span::styled(" numbers ", Style::new().fg(TITLE).bold()));
+        .border_style(Style::new().fg(dim()))
+        .title(Span::styled(" numbers ", Style::new().fg(title()).bold()));
     let lines: Vec<Line> = morse::NUMBERS
         .iter()
         .map(|number| number_line(number, path))
@@ -104,11 +136,11 @@ fn number_line(number: &morse::Number, path: &str) -> Line<'static> {
     let exact = !path.is_empty() && number.code == path;
     let candidate = !path.is_empty() && number.code.starts_with(path);
     let token_style = if exact {
-        Style::new().fg(Color::Black).bg(LIT_ORANGE).bold()
+        Style::new().fg(Color::Black).bg(orange()).bold()
     } else if candidate {
-        Style::new().fg(LIT_GREEN).bold()
+        Style::new().fg(green()).bold()
     } else {
-        Style::new().fg(NODE_IDLE)
+        Style::new().fg(idle())
     };
     let mut spans = vec![
         Span::styled(number_token(number), token_style),
@@ -141,9 +173,9 @@ fn number_symbol_style(
     exact: bool,
 ) -> Style {
     if candidate && (exact || index < path.len()) {
-        Style::new().fg(LIT_GREEN).bold()
+        Style::new().fg(green()).bold()
     } else {
-        Style::new().fg(DIM_LINE)
+        Style::new().fg(dim())
     }
 }
 
@@ -164,7 +196,7 @@ fn status_line(path: &str) -> Line<'static> {
     if let Some(symbol) = morse::decode(path) {
         spans.push(Span::styled(
             symbol.to_string(),
-            Style::new().fg(LIT_ORANGE).bold(),
+            Style::new().fg(orange()).bold(),
         ));
         spans.push(Span::raw("   "));
     }
@@ -184,8 +216,8 @@ fn draw_tone(frame: &mut Frame, area: Rect, app: &App) {
 fn draw_text(frame: &mut Frame, area: Rect, text: &str) {
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(DIM_LINE))
-        .title(Span::styled(" text ", Style::new().fg(TITLE).bold()));
+        .border_style(Style::new().fg(dim()))
+        .title(Span::styled(" text ", Style::new().fg(title()).bold()));
     let capacity = usize::from(area.width.saturating_sub(3));
     let content = if text.is_empty() {
         String::from("decoded text appears here")
@@ -210,15 +242,12 @@ fn draw_prompt(frame: &mut Frame, area: Rect, input: &str) {
     frame.render_widget(Clear, popup);
     let block = Block::bordered()
         .border_type(BorderType::Rounded)
-        .border_style(Style::new().fg(LIT_ORANGE))
-        .title(Span::styled(
-            " save mp3 ",
-            Style::new().fg(LIT_ORANGE).bold(),
-        ));
+        .border_style(Style::new().fg(orange()))
+        .title(Span::styled(" save mp3 ", Style::new().fg(orange()).bold()));
     let input_line = Line::from(vec![
-        Span::styled("> ", Style::new().fg(LIT_GREEN).bold()),
+        Span::styled("> ", Style::new().fg(green()).bold()),
         Span::styled(input.to_string(), Style::new().fg(Color::White).bold()),
-        Span::styled("▌", Style::new().fg(LIT_ORANGE).bold()),
+        Span::styled("▌", Style::new().fg(orange()).bold()),
     ]);
     let hint_line = Line::from(Span::styled(
         "Enter: save   Esc: cancel   (.mp3 auto-added)",
@@ -256,7 +285,7 @@ fn tone_line(app: &App) -> Line<'static> {
         let text = format!("● KEYING {} ms  → {kind}", elapsed.as_millis());
         return Line::from(Span::styled(
             text,
-            Style::new().fg(LIT_ORANGE).bold(),
+            Style::new().fg(orange()).bold(),
         ));
     }
     if app.error_active() {
@@ -269,11 +298,11 @@ fn tone_line(app: &App) -> Line<'static> {
         let name = if symbol == '.' { "dot" } else { "dash" };
         return Line::from(Span::styled(
             format!("● {name}"),
-            Style::new().fg(LIT_GREEN).bold(),
+            Style::new().fg(green()).bold(),
         ));
     }
     if let Some((text, error)) = app.toast() {
-        let color = if error { Color::Red } else { LIT_GREEN };
+        let color = if error { Color::Red } else { green() };
         return Line::from(Span::styled(
             text.to_string(),
             Style::new().fg(color).bold(),
@@ -377,22 +406,22 @@ fn node_token(node: &morse::Node) -> [char; 3] {
 
 fn node_style(node: &morse::Node, path: &str) -> Style {
     if !node.code.is_empty() && node.code == path {
-        return Style::new().fg(Color::Black).bg(LIT_ORANGE).bold();
+        return Style::new().fg(Color::Black).bg(orange()).bold();
     }
     if !node.code.is_empty() && path.starts_with(node.code) {
-        return Style::new().fg(Color::Black).bg(LIT_GREEN).bold();
+        return Style::new().fg(Color::Black).bg(green()).bold();
     }
     if node.letter.is_none() {
         return Style::new().fg(Color::Yellow).bold();
     }
-    Style::new().fg(NODE_IDLE)
+    Style::new().fg(idle())
 }
 
 fn edge_style(lit: bool) -> Style {
     if lit {
-        Style::new().fg(LIT_GREEN).bold()
+        Style::new().fg(green()).bold()
     } else {
-        Style::new().fg(DIM_LINE)
+        Style::new().fg(dim())
     }
 }
 

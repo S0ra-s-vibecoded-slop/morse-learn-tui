@@ -30,6 +30,7 @@ fn main() -> Res<()> {
     let Some(timings) = parse_args()? else {
         return Ok(());
     };
+    enable_ansi_support();
     let mut terminal = ratatui::init();
     let enhanced = enable_keyboard_enhancement();
     let mut app = App::new(enhanced, timings);
@@ -110,6 +111,14 @@ fn parse_ms(
     }
     Ok(Duration::from_millis(ms))
 }
+
+#[cfg(windows)]
+fn enable_ansi_support() {
+    let _ = ratatui::crossterm::ansi_support::supports_ansi();
+}
+
+#[cfg(not(windows))]
+fn enable_ansi_support() {}
 
 fn enable_keyboard_enhancement() -> bool {
     let supported = terminal::supports_keyboard_enhancement().unwrap_or(false);
