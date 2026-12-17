@@ -33,7 +33,7 @@ fn main() -> Res<()> {
     enable_ansi_support();
     let mut terminal = ratatui::init();
     let enhanced = enable_keyboard_enhancement();
-    let mut app = App::new(enhanced, timings);
+    let mut app = App::new(enhanced || cfg!(windows), timings);
     let result = run(&mut terminal, &mut app);
     if enhanced {
         disable_keyboard_enhancement();

@@ -258,7 +258,7 @@ fn draw_prompt(frame: &mut Frame, area: Rect, input: &str) {
 }
 
 fn draw_footer(frame: &mut Frame, area: Rect, app: &App) {
-    let key_hint = if app.enhanced_keys() {
+    let key_hint = if app.hold_keys() {
         "hold SPACE: key"
     } else {
         "Space: key"

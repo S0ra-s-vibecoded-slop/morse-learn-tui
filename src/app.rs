@@ -52,7 +52,7 @@ pub struct App {
     path: String,
     text: String,
     commit_at: Option<Instant>,
-    enhanced_keys: bool,
+    hold_keys: bool,
     timings: Timings,
     audio: Audio,
     hold: Option<Hold>,
@@ -66,12 +66,12 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(enhanced_keys: bool, timings: Timings) -> Self {
+    pub fn new(hold_keys: bool, timings: Timings) -> Self {
         Self {
             path: String::new(),
             text: String::new(),
             commit_at: None,
-            enhanced_keys,
+            hold_keys,
             timings,
             audio: Audio::start(),
             hold: None,
@@ -98,8 +98,8 @@ impl App {
         Some(deadline.saturating_duration_since(Instant::now()))
     }
 
-    pub fn enhanced_keys(&self) -> bool {
-        self.enhanced_keys
+    pub fn hold_keys(&self) -> bool {
+        self.hold_keys
     }
 
     pub fn hold_dot_max(&self) -> Duration {
@@ -212,7 +212,7 @@ impl App {
         match key.code {
             KeyCode::Esc | KeyCode::Char('q') => self.quit = true,
             KeyCode::Char('r') => self.toggle_recording(),
-            KeyCode::Char(' ') if self.enhanced_keys => self.start_hold(),
+            KeyCode::Char(' ') if self.hold_keys => self.start_hold(),
             KeyCode::Char(' ') => self.key_symbol('.', DOT_TONE),
             KeyCode::Backspace => self.clear(),
             _ => {}
@@ -250,10 +250,11 @@ impl App {
     }
 
     fn start_hold(&mut self) {
-        if self.hold.is_some() {
+        let now = Instant::now();
+        if let Some(hold) = &mut self.hold {
+            hold.last_event = now;
             return;
         }
-        let now = Instant::now();
         self.hold = Some(Hold {
             started: now,
             last_event: now,
