@@ -2,11 +2,12 @@
 
 A small terminal app for learning Morse code.
 
-## Screenshots
+## Demo
 
-![screenshot 1](screenshots/screenshot1.png)
 
-![screenshot 2](screenshots/screenshot2.png)
+https://github.com/user-attachments/assets/e483505b-055e-43f9-9a41-f2a285fd8133
+
+
 
 ## Run
 
