@@ -16,6 +16,11 @@ cargo run --release
 
 Saves MP3 recordings to the current directory.
 
+## Options
+
+- `--hold-dot-ms <ms>`: hold threshold for dot vs dash (default `220`)
+- `--letter-gap-ms <ms>`: pause before a letter auto-commits (default `800`)
+
 ## Controls
 
 - Hold `Space` to key a tone (short tap: dot, longer hold: dash)

@@ -11,6 +11,7 @@ use shine_rs::{
 use crate::audio::RecordedAudio;
 
 const SILENCE_FLOOR: f32 = 0.002;
+const SILENCE_PAD_MS: u32 = 100;
 
 pub fn mp3_filename(input: &str) -> String {
     let name = input.trim();
@@ -54,7 +55,7 @@ fn trim_silence(samples: &[f32], sample_rate: u32) -> &[f32] {
         .iter()
         .rposition(|sample| sample.abs() > SILENCE_FLOOR)
         .unwrap_or(first);
-    let pad = usize::try_from(sample_rate / 50).unwrap_or(0);
+    let pad = usize::try_from(sample_rate * SILENCE_PAD_MS / 1000).unwrap_or(0);
     let start = first.saturating_sub(pad);
     let end = (last + pad + 1).min(samples.len());
     &samples[start..end]

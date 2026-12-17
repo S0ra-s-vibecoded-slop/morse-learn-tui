@@ -9,8 +9,8 @@ use crate::audio::{Audio, RecordedAudio};
 use crate::export;
 use crate::morse;
 
-pub const HOLD_DOT_MAX: Duration = Duration::from_millis(220);
-const LETTER_GAP: Duration = Duration::from_millis(800);
+pub const DEFAULT_HOLD_DOT_MAX: Duration = Duration::from_millis(220);
+pub const DEFAULT_LETTER_GAP: Duration = Duration::from_millis(800);
 const HOLD_TIMEOUT: Duration = Duration::from_secs(2);
 const DOT_TONE: Duration = Duration::from_millis(90);
 const ERROR_TIME: Duration = Duration::from_millis(800);
@@ -33,11 +33,27 @@ struct Toast {
     until: Instant,
 }
 
+#[derive(Clone, Copy)]
+pub struct Timings {
+    pub hold_dot_max: Duration,
+    pub letter_gap: Duration,
+}
+
+impl Default for Timings {
+    fn default() -> Self {
+        Self {
+            hold_dot_max: DEFAULT_HOLD_DOT_MAX,
+            letter_gap: DEFAULT_LETTER_GAP,
+        }
+    }
+}
+
 pub struct App {
     path: String,
     text: String,
     commit_at: Option<Instant>,
     enhanced_keys: bool,
+    timings: Timings,
     audio: Audio,
     hold: Option<Hold>,
     timed_tone: Option<TimedTone>,
@@ -50,12 +66,13 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(enhanced_keys: bool) -> Self {
+    pub fn new(enhanced_keys: bool, timings: Timings) -> Self {
         Self {
             path: String::new(),
             text: String::new(),
             commit_at: None,
             enhanced_keys,
+            timings,
             audio: Audio::start(),
             hold: None,
             timed_tone: None,
@@ -83,6 +100,10 @@ impl App {
 
     pub fn enhanced_keys(&self) -> bool {
         self.enhanced_keys
+    }
+
+    pub fn hold_dot_max(&self) -> Duration {
+        self.timings.hold_dot_max
     }
 
     pub fn audio_available(&self) -> bool {
@@ -244,7 +265,8 @@ impl App {
         let Some(hold) = self.hold.take() else {
             return;
         };
-        self.push_symbol(hold_symbol(hold.started.elapsed()));
+        let dot_max = self.timings.hold_dot_max;
+        self.push_symbol(hold_symbol(hold.started.elapsed(), dot_max));
     }
 
     fn key_symbol(&mut self, symbol: char, duration: Duration) {
@@ -262,7 +284,8 @@ impl App {
         let candidate = format!("{}{symbol}", self.path);
         if morse::is_valid_path(&candidate) {
             self.path = candidate;
-            self.commit_at = Some(Instant::now() + LETTER_GAP);
+            let gap = self.timings.letter_gap;
+            self.commit_at = Some(Instant::now() + gap);
             self.error_until = None;
         } else {
             self.error_until = Some(Instant::now() + ERROR_TIME);
@@ -369,21 +392,22 @@ fn has_ctrl_c(key: &KeyEvent) -> bool {
         && key.code == KeyCode::Char('c')
 }
 
-fn hold_symbol(duration: Duration) -> char {
-    if duration < HOLD_DOT_MAX { '.' } else { '-' }
+fn hold_symbol(duration: Duration, dot_max: Duration) -> char {
+    if duration < dot_max { '.' } else { '-' }
 }
 
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
-    use super::{HOLD_DOT_MAX, hold_symbol};
+    use super::{DEFAULT_HOLD_DOT_MAX, hold_symbol};
 
     #[test]
     fn short_hold_is_a_dot_and_long_hold_is_a_dash() {
-        assert_eq!(hold_symbol(Duration::from_millis(50)), '.');
-        assert_eq!(hold_symbol(Duration::from_millis(219)), '.');
-        assert_eq!(hold_symbol(HOLD_DOT_MAX), '-');
-        assert_eq!(hold_symbol(Duration::from_millis(400)), '-');
+        let max = DEFAULT_HOLD_DOT_MAX;
+        assert_eq!(hold_symbol(Duration::from_millis(50), max), '.');
+        assert_eq!(hold_symbol(Duration::from_millis(219), max), '.');
+        assert_eq!(hold_symbol(max, max), '-');
+        assert_eq!(hold_symbol(Duration::from_millis(400), max), '-');
     }
 }

@@ -4,7 +4,7 @@ use ratatui::style::{Color, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
 
-use crate::app::{App, HOLD_DOT_MAX};
+use crate::app::App;
 use crate::morse;
 
 const TITLE: Color = Color::Rgb(225, 230, 240);
@@ -248,7 +248,7 @@ fn draw_footer(frame: &mut Frame, area: Rect, app: &App) {
 
 fn tone_line(app: &App) -> Line<'static> {
     if let Some(elapsed) = app.hold_elapsed() {
-        let kind = if elapsed < HOLD_DOT_MAX {
+        let kind = if elapsed < app.hold_dot_max() {
             "DOT"
         } else {
             "DASH"
